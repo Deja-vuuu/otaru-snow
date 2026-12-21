@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小樽 · 住吉神社 360°</title>
+<meta name="description" content="在雪中的小樽住吉神社自由漫游，看雪落在石灯笼上，回头看看自己留下的脚印。">
+<link rel="icon" href="data:,">
+<link rel="modulepreload" href="./scene.js">
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#11171d;color:#fff;font-family:system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab;outline:none}
+canvas:active{cursor:grabbing}
+#loading{position:fixed;inset:0;background:#1c2630;display:grid;place-items:center;letter-spacing:.35em;font:14px serif;transition:opacity .7s;pointer-events:none}
+nav{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px 7px;border-radius:30px;background:#0e1824a1;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);border:1px solid #ffffff42;box-shadow:0 4px 20px #10182425;transition:opacity .55s}
+body.idle nav:not(:focus-within):not(:hover){opacity:0}
+body.idle canvas{cursor:none}
+button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;height:38px;min-width:40px;border-radius:22px;background:none;color:#fcfcff;cursor:pointer;border:0;padding:0 10px;font:12px system-ui;letter-spacing:.09em}
+button:hover,button:focus-visible{background:#edf4ff29}
+svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+#play .start,.paused #play .stop{display:none}
+.paused #play .start{display:block}
+@media(max-width:360px){button{min-width:34px;padding:0 7px}}
+
+#hint{pointer-events:none;position:fixed;bottom:88px;left:50%;transform:translateX(-50%);padding:7px 14px;white-space:nowrap;font-size:12px;letter-spacing:.06em;background:#101e2ba8;border-radius:18px;transition:.4s}
+#stick{display:none;position:fixed;bottom:105px;left:22px;width:98px;height:98px;touch-action:none;background:#152a3f3d;border:1px solid #ffffff88;border-radius:50%}
+#knob{position:absolute;top:30px;left:30px;width:36px;height:36px;border:1px solid #fff;border-radius:50%;background:#ffffff6e}
+.idle #hint{opacity:0}
+@media(pointer:coarse){#stick{display:block}#hint{display:none}}
+#trail[aria-pressed=true]{background:#eef5ffe6;color:#1d2c3b}
+@media(max-width:560px){nav{gap:0}button{padding:0 6px;min-width:32px}#trail svg,#snow svg{display:none}#hint{display:none}}
+@media(max-width:355px){#full{display:none}}
+#weatherTag{position:fixed;top:max(18px,env(safe-area-inset-top));right:22px;color:white;font:12px system-ui;letter-spacing:1px;text-shadow:0 1px 4px #182331;transition:opacity .6s;pointer-events:none}
+body.idle #weatherTag{opacity:0}
+</style>
+</head>
+<body>
+<canvas aria-label="雪中的住吉神社，拖动环视，WASD 或方向键移动，R 复位" tabindex="0"></canvas>
+<div id="hint">拖动环视　WASD 行走　按住 T 回头　1–7 切换机位</div>
+<div id="stick" role="group" aria-label="拖动行走"><div id="knob"></div></div>
+<nav aria-label="场景控制">
+<button id="spot" title="切换机位（1–7）">入口</button>
+<button id="trail" title="点击切换足迹镜头，或按住 T 临时回头" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 12C2 7 4 3 6 3s3 2 3 5l-1 4zm.5 3h4v1a2 2 0 0 1-4 0zM15 15l-1-4c0-3 1-5 3-5s4 4 2 9zm0 3h4v1a2 2 0 0 1-4 0z"/></svg><span>足迹</span></button>
+<button id="play" title="暂停 / 播放（空格）" aria-label="暂停"><svg viewBox="0 0 24 24"><path class="stop" stroke-width="3" d="M8 5v14M16 5v14"/><path class="start" d="M6 4l13 8-13 8Z"/></svg></button>
+<button id="snow" title="切换雪量（N）"><svg viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17L21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M4 14l4 1-1 4M20 10l-4-1 1-4"/></svg><span>大雪</span></button>
+<button id="reset" title="恢复初始机位（R）" aria-label="复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button>
+<button id="capture" title="保存无界面画面（P）" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="full" title="全屏（F）" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</nav>
+<div id="weatherTag" aria-hidden="true"></div>
+<div id="loading">雪中　住吉神社</div>
+<script type="module">
+const loading = document.getElementById('loading')
+try {
+  if (!document.querySelector('canvas').getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})) {
+    loading.textContent='请使用支持 WebGL 2 的浏览器打开'
+  } else {
+    await import('./scene.js')
+  }
+} catch (error) {
+  console.error(error)
+  loading.textContent='加载失败，请刷新重试'
+}
+</script>
+</body></html>
